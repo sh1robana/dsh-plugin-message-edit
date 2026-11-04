@@ -6,7 +6,7 @@
 
 ## 第一步：让 AI 检查并适配新版本
 
-DSH 更新后，在 Codex 中打开消息编辑插件项目，发送：
+DSH 更新后，在 Codex、Claude Code 等 AI 编程工具中打开消息编辑插件项目，发送：
 
 ```text
 使用 $dsh-plugin-upgrade，让消息编辑插件兼容我当前安装的 DSH 版本。
@@ -14,7 +14,7 @@ DSH 更新后，在 Codex 中打开消息编辑插件项目，发送：
 这一步先不要安装插件、重启 DSH 或发布新版本。
 ```
 
-AI 会确认你的 DSH 版本，检查插件是否需要修改，并告诉你检查结果。如果新版仍然兼容，也可能无需改代码。
+AI 会确认你的 DSH 版本，先运行项目自带的取证脚本 `scripts/inspect-dsh-target.mjs` 对比新旧宿主，再检查插件是否需要修改，并告诉你检查结果。如果新版仍然兼容，也可能无需改代码。
 
 看到“源码适配完成，目标桌面待验收”时，意思是：**代码部分已处理好并通过自动检查，还需要在 DSH 里实际试用。** 接着做第二步。
 
@@ -47,4 +47,4 @@ AI 会在需要时提示你重启 DSH。测试中的生成回复可能消耗模�
 - **想适配某个指定版本**：把“我当前安装的 DSH 版本”换成具体版本号，并说明该版本是否已经安装。
 - **只想检查，暂时不改**：发送“使用 $dsh-plugin-upgrade，只检查插件是否兼容当前 DSH 版本，不修改文件、不安装、不发送消息。”
 
-如果 AI 提示找不到 Skill，可以让它先读取项目中的 `.agents/skills/dsh-plugin-upgrade/SKILL.md`，再按上述要求操作。
+Skill 放在 `.agents/skills/`，Codex 会自动识别；Claude Code 由根目录 `CLAUDE.md` 指向它。如果 AI 提示找不到 Skill，可以让它先读取项目中的 `.agents/skills/dsh-plugin-upgrade/SKILL.md`，再按上述要求操作。

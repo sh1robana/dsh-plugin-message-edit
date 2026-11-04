@@ -1,7 +1,13 @@
 ﻿param(
     [string]$AppPath = 'D:\DeepSeek Harness',
-    [string]$ProfilePath = (Join-Path $env:USERPROFILE '.dsh\profiles\desktop')
+    [string]$ProfilePath
 )
+
+# 与 install-desktop.ps1 一致：未显式指定时遵循 DSH_HOME，再回退到用户目录下的 .dsh。
+if ([string]::IsNullOrWhiteSpace($ProfilePath)) {
+    $dshDataRoot = if ([string]::IsNullOrWhiteSpace($env:DSH_HOME)) { Join-Path $env:USERPROFILE '.dsh' } else { $env:DSH_HOME }
+    $ProfilePath = Join-Path $dshDataRoot 'profiles\desktop'
+}
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot

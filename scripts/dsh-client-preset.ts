@@ -38,7 +38,8 @@ const VENDORED_LIBRARY = /^@deepseek-ai\/(cosmokit|schemastery)(\/|$)/
 const GENERATED_REMOTE = /^@deepseek-ai\/dsh-[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
 
 /**
- * 对应桌面端 0.2.1-rc.1、0.2.1-rc.2、0.2.1-rc.5 内置前端静态模块表，外部依赖复用宿主实例。
+ * 对应 package.json 声明支持的桌面端内置前端静态模块表，外部依赖复用宿主实例。
+ * 升级宿主时由 scripts/inspect-dsh-target.mjs 与目标 dsh-web-frontend 的模块表核对。
  */
 export const PLATFORM_MODULES: readonly string[] = [
   'react',

@@ -28,7 +28,7 @@
 | `src/client/MessageComposer.ts`、`RichMessageInput.ts`、`composerTools.ts` | 编辑输入框、引用、权限、模型与推理选择 |
 | `src/client/AttachmentEditor.tsx`、`attachmentTools.ts`、`fileReferences.ts` | 附件增删、粘贴拖入、预览、文件引用与打开 |
 | `src/client/MessageEditTimelineView.tsx`、`MessageEditHeader.tsx` | Timeline 与版本切换入口 |
-| `scripts/`、`tests/` | 构建、桌面安装核验与自动化测试 |
+| `scripts/`、`tests/` | 构建、桌面安装核验、目标宿主取证（`inspect-dsh-target.mjs`）与自动化测试 |
 
 表中未重复写目录的客户端文件均位于 `src/client/`。
 
@@ -41,6 +41,7 @@
 - 编辑框的「+」只负责添加文件，不恢复目标、计划、反馈等菜单。权限与模型菜单保持紧凑；保留附件粘贴、拖入、移除、图片放大和蓝色引用打开。
 - 文件打开沿用受校验的宿主接口及系统默认程序；不要把文件路径拼接成 shell 命令。
 - 会话切换后按钮应绑定正确的会话和事件序号；后台刷新不能无故禁用已有可用操作。首次加载仍受宿主历史加载影响，维护者已接受该限制，不作为默认待办继续优化。
+- DSH 升级适配按仓库 Skill `.agents/skills/dsh-plugin-upgrade/SKILL.md` 及其 `references/message-edit.md` 执行，先运行 `node scripts/inspect-dsh-target.mjs` 取证。
 - 当前实际验证的兼容范围为 DSH 桌面端 `0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.5`。升级官方依赖时同步核对宿主接口、客户端注入、manifest 与测试；未验证的版本不能宣称兼容。
 
 ## 构建与验证

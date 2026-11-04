@@ -9,7 +9,7 @@ description: DSH（DeepSeek Harness）发布或安装新版本后，为当前插
 
 ## 先确定项目、版本与任务边界
 
-- 在插件仓库操作，先读适用的 `AGENTS.md`、`CLAUDE.md`、README、当前进度和最近日志，再读 `package.json`、manifest、相关实现与测试。执行 `git status --short --branch`，保留已有修改。
+- 在插件仓库操作，先读适用的 `AGENTS.md`、`CLAUDE.md`、README、当前进度和最近日志，再读 `package.json`、manifest、相关实现与测试。执行 `git status --short --branch`，保留已有修改。交接记录里的外部状态（目录 PR、发布渠道、本机 profile 安装来源）可能已过时，涉及时先复查再引用。
 - 区分三个值：项目最后实际验证的宿主版本、开发依赖声明的版本、本次目标宿主版本。不能从依赖版本推断已完成桌面验证。
 - 用户指定版本时使用该版本；说“当前安装的新版本”时只读确认桌面安装版本及其捆绑运行时；说“最新版本”时查询官方发布记录，记录确切版本、发布渠道和来源。不要把全局 CLI、桌面宿主和 npm 包的版本混为一谈，也不要自动升级 DSH。目标无法确定时只询问版本或安装位置，继续独立的项目调查。
 - “评估、检查兼容性”保持只读；“更新适配”允许修改本仓库源码、依赖、测试、构建产物和维护文档。安装到桌面 profile、重启宿主、发送模型请求、提交推送及公开发布，按本次实际授权执行，不从 Skill 本身推导权限。
@@ -24,9 +24,9 @@ description: DSH（DeepSeek Harness）发布或安装新版本后，为当前插
 
 官方入口：[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)、[发布记录](https://github.com/deepseek-ai/deepseek-harness/releases)、[官方 Skill](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/preset/agent-preset/skills/cordis-plugin-development/SKILL.md)。`master` 仅用于导航；使用其中的具体 API 前，确认它也存在于目标版本。按需查找目标版本对应路径，不要求旧版目录结构保持不变。
 
-如果执行环境提供 `cordis_inspect_list` / `cordis_inspect_query`，用它们检查实际宿主；Codex 没有这些工具时，读取目标安装包、类型或对应源码即可，不把安装另一套工具当作适配前置条件。官方 Skill 不可加载时继续取证，不依赖它才能工作。
+如果执行环境提供 `cordis_inspect_list` / `cordis_inspect_query`，用它们检查实际宿主；执行环境没有这些工具时，读取目标安装包、类型或对应源码即可，不把安装另一套工具当作适配前置条件。官方 Skill 不可加载时继续取证，不依赖它才能工作。
 
-沿插件实际 imports、服务调用、事件、客户端注册及构建配置追踪宿主耦合点。先列简短影响清单：接口、目标版本证据、受影响入口、需改动或无需改动、验证方法。发布说明没有提及变化不等于接口没变；只有旧版依赖或手写 mock 的测试通过，也不能证明新版可用。
+项目提供取证脚本时先运行它，再沿插件实际 imports、服务调用、事件、客户端注册、DOM 锚点及构建配置追踪宿主耦合点。脚本的“代码相同/有变化”只是线索，有变化的包仍需看具体改动是否落在插件调用路径上。先列简短影响清单：接口、目标版本证据、受影响入口、需改动或无需改动、验证方法。发布说明没有提及变化不等于接口没变；只有旧版依赖或手写 mock 的测试通过，也不能证明新版可用。
 
 ## 完成最小适配
 
