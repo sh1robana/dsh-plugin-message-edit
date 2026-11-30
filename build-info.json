@@ -1,10 +1,10 @@
 {
-  "version": "0.3.3",
-  "buildId": "15eea9ac0691e2d1f1b5",
+  "version": "0.3.4",
+  "buildId": "490455f1ad709e75cfe0",
   "targetDshVersion": "0.2.2-rc.5",
   "files": {
-    "index.mjs": "a4b2f0232d19201f2543cc65cfc10c9adf063a645eddd9352242bbb973017fc1",
-    "client.js": "479c46f791527414147a13c1f34b41f31fbb9a3e77b442003cd6f6dbbd359ae4",
-    "client.js.map": "339d9f1bd3353e49bf960d9214fc54774d4e32372bb04117366011d1fcf737c8"
+    "index.mjs": "e2867cfe86e6c3ef532753238ef6e13ba78a2ab4a83124bfbe1c6a716ba127ba",
+    "client.js": "8c81799b72a1d8e17cfb2c3f0638c3b749d9344a48f4bd3abf6605fdab3be244",
+    "client.js.map": "fe0e7270b8d48f545d59f789ec0b0906c1d3335c4fff6a1ee5440eea49eba2f4"
   }
 }
