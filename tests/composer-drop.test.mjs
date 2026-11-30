@@ -75,11 +75,23 @@ const targetDropEvents = String.raw`		function droppedDirectories(dataTransfer, 
 			};
 		}`
 
+/** 按函数名与括号配对截取，兼容宿主未压缩与压缩后的客户端构建。 */
+function extractHostFunction(source, name) {
+  const start = source.indexOf(`function ${name}(`)
+  assert.ok(start >= 0, `目标宿主应包含独立的文档拖放实现（${name}）`)
+  let depth = 0
+  for (let index = source.indexOf('{', start); index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1
+    else if (source[index] === '}' && --depth === 0) return source.slice(start, index + 1)
+  }
+  assert.fail(`目标宿主的 ${name} 实现不完整`)
+}
+
 function extractHostDropEvents(source) {
-  const start = source.indexOf('\t\tfunction droppedDirectories(')
-  const end = source.indexOf('\n\t\t//#endregion', start)
-  assert.ok(start >= 0 && end > start, '目标宿主应包含独立的文档拖放实现')
-  return source.slice(start, end).replace(/\/\*\*[\s\S]*?\*\//g, '')
+  return ['droppedDirectories', 'installDocumentDropEvents']
+    .map(name => extractHostFunction(source, name))
+    .join('\n')
+    .replace(/\/\*\*[\s\S]*?\*\//g, '')
 }
 
 class Element {

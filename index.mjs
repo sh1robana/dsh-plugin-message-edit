@@ -35,8 +35,8 @@ function visibleUserEvents(events) {
 /** 由构建脚本生成；前后端共享同一份构建身份。 */
 const MESSAGE_EDIT_BUILD_INFO = Object.freeze({
 	"version": "0.3.3",
-	"buildId": "992266d74284b61d1947",
-	"targetDshVersion": "0.2.1-rc.5"
+	"buildId": "15eea9ac0691e2d1f1b5",
+	"targetDshVersion": "0.2.2-rc.5"
 });
 //#endregion
 //#region src/shared.ts
@@ -151,12 +151,9 @@ async function withEditedUserContent(ctx, agent, message, operation, applyConten
 			fileUploads ??= ctx.get("fileUploads");
 			if (fileUploads === void 0) throw new Error("宿主未提供文件上传服务。");
 			const receiptId = input.receiptId;
-			const attachment = fileUploads.resolve(agent, receiptId);
-			if (attachment === void 0) throw new TypeError("文件上传凭据不存在、已失效或不属于当前会话。");
-			admission.push({
-				type: "file",
-				attachment
-			});
+			const staged = resolveUpload(fileUploads, agent, receiptId);
+			if (staged === void 0) throw new TypeError("文件上传凭据不存在、已失效或不属于当前会话。");
+			admission.push(staged);
 			if (!receiptIds.includes(receiptId)) receiptIds.push(receiptId);
 		} else admission.push(input);
 		const store = ctx.get("attachments");
@@ -680,13 +677,25 @@ async function openAttachment(ctx, sessionId, eventSeq, blockIndex, signal) {
 	if (path === void 0) throw new Error("当前附件存储不支持在系统应用中打开文件。");
 	await sessionController(ctx).openWorkspacePath({ path }, signal);
 }
+/**
+* 解析上传凭据，统一新旧宿主的返回形状。
+* DSH 0.2.2 起返回带 `type` 的 `StagedAttachment`（文件或图片）；更早版本直接返回 `FileAttachmentRef`。
+*/
+function resolveUpload(uploads, agent, receiptId) {
+	const value = uploads.resolve(agent, receiptId);
+	if (value === void 0) return void 0;
+	return "attachmentId" in value ? {
+		type: "file",
+		attachment: value
+	} : value;
+}
 async function openUpload(ctx, sessionId, receiptId, signal) {
 	const agent = await liveAgent(ctx, sessionId);
 	const uploads = ctx.get("fileUploads");
 	if (uploads === void 0) throw new Error("当前 DSH 未提供文件上传服务。");
-	const attachment = uploads.resolve(agent, receiptId);
-	if (attachment === void 0) throw new TypeError("文件上传凭据不属于当前会话或已失效。");
-	const path = ctx.get("attachments")?.fileHostPath(attachment);
+	const staged = resolveUpload(uploads, agent, receiptId);
+	if (staged?.type !== "file") throw new TypeError("文件上传凭据不属于当前会话或已失效。");
+	const path = ctx.get("attachments")?.fileHostPath(staged.attachment);
 	if (path === void 0) throw new Error("当前附件存储不支持在系统应用中打开文件。");
 	await sessionController(ctx).openWorkspacePath({ path }, signal);
 }

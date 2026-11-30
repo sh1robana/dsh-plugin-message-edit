@@ -9,6 +9,7 @@ import Agents from '@deepseek-ai/dsh-agent'
 import Loop from '@deepseek-ai/dsh-agent-loop'
 import Llm, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import Tools from '@deepseek-ai/dsh-tools'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import Prompt from '@deepseek-ai/dsh-system-prompt'
 import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
 import { apply, MESSAGE_EDIT_PATH } from '../index.mjs'
@@ -68,13 +69,16 @@ function memoryPersistence(ctx) {
 
 test('真实 DSH AgentLoop：编辑助手消息后创建完整、空闲且可继续使用的分支', async () => {
   const ctx = new Context()
-  new Projections(ctx)
-  new Sessions(ctx)
-  new Agents(ctx)
-  new Llm(ctx)
-  new Prompt(ctx, { includeHarnessIdentity: false, includeRuntimeContext: false })
-  new Tools(ctx)
-  new Loop(ctx, { agents: [], maxParallelToolCalls: 10 })
+  await ctx.plugin(Projections).await()
+  await ctx.plugin(Sessions).await()
+  await ctx.plugin(Agents).await()
+  await ctx.plugin(Llm).await()
+  await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
+  await ctx.plugin(Tools).await()
+  // 新版 AgentLoop 要求组合中显式选择工具执行器。
+  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
+  await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   let route
   ctx.provide('connection', { fetch: { register: value => { route = value } } })
   ctx.provide('workspaceRegistry', { list: () => [] })
@@ -115,13 +119,16 @@ test('真实 DSH AgentLoop：编辑助手消息后创建完整、空闲且可继
 
 test('真实 DSH AgentLoop：原会话保存及冷恢复均不调用模型，保存并发送仅调用一次', { timeout: 5000 }, async () => {
   const ctx = new Context()
-  new Projections(ctx)
-  new Sessions(ctx)
-  new Agents(ctx)
-  new Llm(ctx)
-  new Prompt(ctx, { includeHarnessIdentity: false, includeRuntimeContext: false })
-  new Tools(ctx)
-  new Loop(ctx, { agents: [], maxParallelToolCalls: 10 })
+  await ctx.plugin(Projections).await()
+  await ctx.plugin(Sessions).await()
+  await ctx.plugin(Agents).await()
+  await ctx.plugin(Llm).await()
+  await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
+  await ctx.plugin(Tools).await()
+  // 新版 AgentLoop 要求组合中显式选择工具执行器。
+  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
+  await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   const records = memoryPersistence(ctx)
   const created = []
   ctx.on('agent/created', ({ agent, source }) => { if (source === 'startup') created.push(agent.id) })
@@ -236,12 +243,14 @@ test('真实 DSH AgentLoop：原会话保存及冷恢复均不调用模型，保
 
 test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，文件引用从当前目录打开', async () => {
   const ctx = new Context()
-  new Projections(ctx)
-  new Sessions(ctx)
-  new Agents(ctx)
-  new Llm(ctx)
-  new Prompt(ctx, { includeHarnessIdentity: false, includeRuntimeContext: false })
-  new Tools(ctx)
+  await ctx.plugin(Projections).await()
+  await ctx.plugin(Sessions).await()
+  await ctx.plugin(Agents).await()
+  await ctx.plugin(Llm).await()
+  await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
+  await ctx.plugin(Tools).await()
+  // 新版 AgentLoop 要求组合中显式选择工具执行器。
+  await ctx.plugin(NativeToolExecutor).await()
   ctx.provide('fs', {
     resolve: async (path, options = {}) => {
       options.signal?.throwIfAborted()
@@ -250,8 +259,9 @@ test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，
     stat: async () => ({ type: 'directory' }),
     processPath: path => path,
   })
-  new WorkingDirectory(ctx, { defaultDirectory: 'D:\\workspace' })
-  new Loop(ctx, { agents: [], maxParallelToolCalls: 10 })
+  await ctx.plugin(WorkingDirectory, { defaultDirectory: 'D:\\workspace' }).await()
+  // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
+  await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   memoryPersistence(ctx)
   let route
   const opened = []
@@ -304,13 +314,16 @@ test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，
 
 test('真实 DSH 首回合助手编辑后继续请求：首个系统节点受保护，落盘记录可通过完整 V4 恢复校验', { timeout: 5000 }, async () => {
   const ctx = new Context()
-  new Projections(ctx)
-  new Sessions(ctx)
-  new Agents(ctx)
-  new Llm(ctx)
-  new Prompt(ctx, { includeHarnessIdentity: false, includeRuntimeContext: false, personaPrefix: '固定测试系统提示' })
-  new Tools(ctx)
-  new Loop(ctx, { agents: [], maxParallelToolCalls: 10 })
+  await ctx.plugin(Projections).await()
+  await ctx.plugin(Sessions).await()
+  await ctx.plugin(Agents).await()
+  await ctx.plugin(Llm).await()
+  await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false, personaPrefix: '固定测试系统提示' }).await()
+  await ctx.plugin(Tools).await()
+  // 新版 AgentLoop 要求组合中显式选择工具执行器。
+  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
+  await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   const records = memoryPersistence(ctx)
   let calls = 0
   class TestAdapter extends LlmAdapter {

@@ -27,7 +27,8 @@ export function attachmentTools(ctx: Context, sessionId: SessionId): MessageAtta
     return service
   }
   return {
-    create: files => conversation().createDrafts(sessionId, files),
+    // 图片沿用随请求内联发送；旧版宿主会忽略第三个参数。
+    create: files => conversation().createDrafts(sessionId, files, false),
     serialize: async ids => (await conversation().serializeDraftAttachments(ids)).attachments,
     release: id => { conversation().releaseDraftAttachment(id) },
     retry: id => { conversation().retryFileUpload(sessionId, id) },

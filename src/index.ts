@@ -6,8 +6,8 @@ import type { Agent, AgentHandle, AgentOptions, AgentSetup } from '@deepseek-ai/
 import type { ModelSelection, SessionController } from '@deepseek-ai/dsh-api-session-controller'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
-import type { AttachmentAdmissionPart, AttachmentStore } from '@deepseek-ai/dsh-attachment'
-import type { FileUploads, FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload'
+import type { AttachmentAdmissionPart, AttachmentStore, FileAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { FileUploads, FileUploadReceiptId, StagedAttachment } from '@deepseek-ai/dsh-client-file-upload'
 import type { FileReferenceService } from '@deepseek-ai/dsh-file-reference'
 import type { FileSystem } from '@deepseek-ai/dsh-fs'
 import { foldSurface, type SessionLogOffset, type SessionSeq, type SessionMessageProjection } from '@deepseek-ai/dsh-session'
@@ -253,9 +253,9 @@ async function withEditedUserContent<T>(
         fileUploads ??= ctx.get('fileUploads') as FileUploads | undefined
         if (fileUploads === undefined) throw new Error('宿主未提供文件上传服务。')
         const receiptId = input.receiptId as FileUploadReceiptId
-        const attachment = fileUploads.resolve(agent, receiptId)
-        if (attachment === undefined) throw new TypeError('文件上传凭据不存在、已失效或不属于当前会话。')
-        admission.push({ type: 'file', attachment })
+        const staged = resolveUpload(fileUploads, agent, receiptId)
+        if (staged === undefined) throw new TypeError('文件上传凭据不存在、已失效或不属于当前会话。')
+        admission.push(staged)
         if (!receiptIds.includes(receiptId)) receiptIds.push(receiptId)
       } else {
         admission.push(input)
@@ -846,14 +846,24 @@ async function openAttachment(ctx: Context, sessionId: SessionId, eventSeq: numb
   await sessionController(ctx).openWorkspacePath({ path }, signal)
 }
 
+/**
+ * 解析上传凭据，统一新旧宿主的返回形状。
+ * DSH 0.2.2 起返回带 `type` 的 `StagedAttachment`（文件或图片）；更早版本直接返回 `FileAttachmentRef`。
+ */
+function resolveUpload(uploads: FileUploads, agent: Agent, receiptId: FileUploadReceiptId): StagedAttachment | undefined {
+  const value = uploads.resolve(agent, receiptId) as StagedAttachment | FileAttachmentRef | undefined
+  if (value === undefined) return undefined
+  return 'attachmentId' in value ? { type: 'file', attachment: value } : value
+}
+
 async function openUpload(ctx: Context, sessionId: SessionId, receiptId: string, signal: AbortSignal): Promise<void> {
   const agent = await liveAgent(ctx, sessionId)
   const uploads = ctx.get('fileUploads') as FileUploads | undefined
   if (uploads === undefined) throw new Error('当前 DSH 未提供文件上传服务。')
-  const attachment = uploads.resolve(agent, receiptId as FileUploadReceiptId)
-  if (attachment === undefined) throw new TypeError('文件上传凭据不属于当前会话或已失效。')
+  const staged = resolveUpload(uploads, agent, receiptId as FileUploadReceiptId)
+  if (staged?.type !== 'file') throw new TypeError('文件上传凭据不属于当前会话或已失效。')
   const store = ctx.get('attachments') as AttachmentStore | undefined
-  const path = store?.fileHostPath(attachment)
+  const path = store?.fileHostPath(staged.attachment)
   if (path === undefined) throw new Error('当前附件存储不支持在系统应用中打开文件。')
   await sessionController(ctx).openWorkspacePath({ path }, signal)
 }

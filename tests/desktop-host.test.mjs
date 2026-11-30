@@ -145,10 +145,12 @@ const fileBlock = (name = '原文件.txt', id = 'b') => ({
   type: 'file', attachment: { attachmentId: id.repeat(64), bytes: 7, name },
 })
 
-function attachmentServices(f) {
+/** 默认按目标宿主返回带类型的 StagedAttachment；`legacy` 模拟 0.2.2 之前直接返回 FileAttachmentRef 的宿主。 */
+function attachmentServices(f, { legacy = false } = {}) {
   const admissions = []
   const bindings = []
-  const storedFiles = new Map([['uploaded-file', fileBlock('新文件.csv', 'd').attachment]])
+  const uploaded = fileBlock('新文件.csv', 'd').attachment
+  const storedFiles = new Map([['uploaded-file', legacy ? uploaded : { type: 'file', attachment: uploaded }]])
   f.services.set('attachments', {
     imageLimits: { maxImagesPerMessage: 8, maxMessageImageBytes: 1024 },
     admitPromptContent: async content => {
@@ -777,6 +779,34 @@ test('历史附件按当前保存投影和内容块定位，只打开真实文�
   await f.request({ action: 'save', sessionId: 'source', eventSeq: block.eventSeq, blockIndex: block.blockIndex, text: '移除文件', attachments: [] })
   assert.equal((await postResponse(f, operation)).status, 400)
   assert.equal(services.opened.length, 2)
+  assert.deepEqual(f.followups, [])
+})
+
+test('上传凭据兼容旧版宿主的文件引用形状，新版图片凭据原样交给准入且不能作为文件打开', async () => {
+  const legacy = fixture([[{ type: 'text', text: '旧说明' }]])
+  const legacyUploads = attachmentServices(legacy, { legacy: true })
+  const legacyComposer = composerServices(legacy)
+  await legacy.request({ action: 'open-upload', sessionId: 'source', receiptId: 'uploaded-file' })
+  assert.equal(legacyComposer.opened[0].path.endsWith('新文件.csv'), true)
+  const legacyBlock = (await legacy.timeline('source')).messages.find(message => message.kind === 'user')
+  await legacy.request({ action: 'save', sessionId: 'source', eventSeq: legacyBlock.eventSeq, blockIndex: legacyBlock.blockIndex,
+    text: '旧版宿主', attachments: [{ type: 'file', receiptId: 'uploaded-file' }] })
+  assert.deepEqual(legacyUploads.admissions, [[{ type: 'file', attachment: fileBlock('新文件.csv', 'd').attachment }]])
+  assert.deepEqual(legacy.source.deriveMessages().find(message => message.role === 'user').content,
+    [{ type: 'text', text: '旧版宿主' }, fileBlock('新文件.csv', 'd')])
+  assert.deepEqual(legacy.followups, [])
+
+  const f = fixture([[{ type: 'text', text: '旧说明' }]])
+  const uploads = attachmentServices(f)
+  const composer = composerServices(f)
+  const staged = { type: 'image', attachment: imageBlock('上传图片.png', 'e').attachment, encodedBytes: 16 }
+  uploads.storedFiles.set('uploaded-image', staged)
+  assert.equal((await postResponse(f, { action: 'open-upload', sessionId: 'source', receiptId: 'uploaded-image' })).status, 400)
+  assert.equal(composer.opened.length, 0)
+  const block = (await f.timeline('source')).messages.find(message => message.kind === 'user')
+  await f.request({ action: 'save', sessionId: 'source', eventSeq: block.eventSeq, blockIndex: block.blockIndex,
+    text: '新版宿主', attachments: [{ type: 'file', receiptId: 'uploaded-image' }] })
+  assert.deepEqual(uploads.admissions, [[staged]])
   assert.deepEqual(f.followups, [])
 })
 
