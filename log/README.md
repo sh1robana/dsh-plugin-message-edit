@@ -1,6 +1,6 @@
 # 项目进度
 
-最后更新：**2026-11-29（北京时间）**；GitHub 与 npm 最近核实于 **2026-10-18**，市场外部状态最近核实于 **2026-10-09**。新接手时先阅读根目录的 [CLAUDE.md](../CLAUDE.md)，再阅读本页及最近的日期日志。
+最后更新：**2026-11-30（北京时间）**；GitHub 与 npm 最近核实于 **2026-11-30**，市场外部状态最近核实于 **2026-10-09**。新接手时先阅读根目录的 [CLAUDE.md](../CLAUDE.md)，再阅读本页及最近的日期日志。
 
 ## 当前状态
 
@@ -8,14 +8,14 @@
 
 **2026-11-04：桌面端已更新到 DSH `0.2.1-rc.5`，已发布的 `0.3.2` 会被其兼容检查拒绝。源码已适配 rc.5（构建 `f72c47710c1732a16424`，带目标输入 111 项检查通过），已安装到本机 profile 并经维护者桌面验收通过。**同日发布 `0.3.3` 到 GitHub Release 与 npm（latest），两渠道下载均与发行包逐字节一致；社区目录更新 PR #11919 检查已通过，待合并。**详见 [11 月 4 日日志](2026-11-04.md)。**
 
+**2026-11-29：桌面端已更新到 DSH `0.2.2-rc.5`，已发布的 `0.3.3` 会被其兼容检查拒绝。源码已适配（上传凭据新返回形状、`createDrafts` 新参数），本地构建经维护者桌面验收通过。2026-11-30 发布 `0.3.4`（构建 `490455f1ad709e75cfe0`，110/112 项检查通过）到 GitHub Release（Latest）与 npm；社区目录尚未更新到 0.3.4。适配与验收见 [11 月 29 日日志](2026-11-29.md)，发布见 [11 月 30 日日志](2026-11-30.md)。**
+
 | 项目 | 状态与入口 |
 | --- | --- |
-**2026-11-29：桌面端已更新到 DSH `0.2.2-rc.5`，已发布的 `0.3.3` 会被其兼容检查拒绝。源码已适配（上传凭据新返回形状、`createDrafts` 新参数；构建 `15eea9ac0691e2d1f1b5`，带目标输入 112 项检查通过），已安装到本机 profile 并经维护者桌面验收通过；尚未提交、未发布。详见 [11 月 29 日日志](2026-11-29.md)。**
-
 | 源码仓库 | [sh1robana/dsh-plugin-message-edit](https://github.com/sh1robana/dsh-plugin-message-edit) |
-| GitHub Release | [v0.3.3](https://github.com/sh1robana/dsh-plugin-message-edit/releases/tag/v0.3.3)，最新正式版（DSH rc.5 适配），安装包已发布 |
-| npm | [@sh1robana/dsh-plugin-message-edit](https://www.npmjs.com/package/@sh1robana/dsh-plugin-message-edit)，已发布 `0.3.3`，latest 已更新 |
-| 实际验证的宿主 | DSH 桌面端 `0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.5`、`0.2.2-rc.5`；后三者由维护者在本地确认适配成功（`0.2.2-rc.5` 为未发版的本地构建） |
+| GitHub Release | [v0.3.4](https://github.com/sh1robana/dsh-plugin-message-edit/releases/tag/v0.3.4)，最新正式版（DSH `0.2.2-rc.5` 适配），安装包已发布并下载核验 |
+| npm | [@sh1robana/dsh-plugin-message-edit](https://www.npmjs.com/package/@sh1robana/dsh-plugin-message-edit)，已发布 `0.3.4`（核验结果见 [11 月 30 日日志](2026-11-30.md)） |
+| 实际验证的宿主 | DSH 桌面端 `0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.5`、`0.2.2-rc.5`；后三者由维护者在本地确认适配成功（`0.2.2-rc.5` 随 `0.3.4` 发布） |
 | 发布前验证 | `0.3.2` 类型检查、构建及 111 项自动检查通过；实际打包成员、双端身份、来源及隐私边界检查通过；rc.2 完整桌面复测记录待补齐 |
 | 安装包核验 | `0.3.2` GitHub 与公共 npm registry 实际下载均为 152050 字节，与已审查发行包逐字节一致；目标官方 CLI 在全新隔离 profile 从 registry 安装成功，13 个成员与 registry 包一致，版本及构建身份正确 |
 | 市场收录 | 首次收录 [PR #6909](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/6909) 已于 2026-10-16 合并（条目指向 v0.3.0）；更新到 v0.3.3 的 [PR #11919](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/11919) 已提交，`check` 与 `Submission gate` 均通过，待审核合并与市场同步 |
@@ -51,12 +51,13 @@
 4. （已由第 1 项接续）目录条目原指向 v0.3.0，2026-11-04 已提交更新 PR。
 
 5. rc.5：源码适配、桌面验收及 `0.3.3` 双渠道发布已完成；社区目录更新 PR #11919 待合并。
-6. `0.2.2-rc.5`：源码适配、本机安装及桌面验收已完成；待提交，并决定是否发布新版本（已发布的 `0.3.3` 不声明该版本）。
+6. `0.2.2-rc.5`：适配、桌面验收及 `0.3.4` 双渠道发布已完成。社区目录仍指向 0.3.3（PR #11919 待合并），如需市场提供 0.3.4，另行授权更新投稿；本机 profile 仍为 `file:` 安装的验收构建，需要时可改装 registry 的 0.3.4。
 
 上述事项是交接记录，不代表已经建立定时监控或自动发布任务。
 
 ## 发布与源码基线
 
+- `v0.3.4` 发布源提交：[`b97c6a4b20fdc5889bfe27753508c8c97ba58071`](https://github.com/sh1robana/dsh-plugin-message-edit/commit/b97c6a4b20fdc5889bfe27753508c8c97ba58071)。
 - `v0.3.3` 发布源提交：[`10bbcf36afdfcd73fc841ef5450d684c3059ad6b`](https://github.com/sh1robana/dsh-plugin-message-edit/commit/10bbcf36afdfcd73fc841ef5450d684c3059ad6b)。
 - `v0.3.2` 发布源提交：[`9628bd927fd42675b286552b9359e7ecd1da8cd4`](https://github.com/sh1robana/dsh-plugin-message-edit/commit/9628bd927fd42675b286552b9359e7ecd1da8cd4)。
 - `v0.3.1` 发布源提交：[`5dedb2413db0954bb2a500b2a970a51f2a24a8d2`](https://github.com/sh1robana/dsh-plugin-message-edit/commit/5dedb2413db0954bb2a500b2a970a51f2a24a8d2)。
