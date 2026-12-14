@@ -23,6 +23,9 @@
 }
 
 .overlay {
+  /* DSH 0.3 起 Windows 标题栏与 macOS 红绿灯占用窗口顶部（--dsh-frame-top-clearance），
+     那一条是窗口拖动区，原生最小化/最大化/关闭按钮也画在上面；弹窗内容从它下方开始。 */
+  --message-edit-top: calc(var(--dsh-frame-top-clearance, 0px) + 24px);
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -30,13 +33,13 @@
   align-items: center;
   justify-content: center;
   background: var(--dsw-alias-bg-mask, rgba(0, 0, 0, 0.45));
-  padding: 24px;
+  padding: var(--message-edit-top) 24px 24px;
   box-sizing: border-box;
 }
 
 .panel {
   width: min(960px, 100%);
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--message-edit-top) - 24px);
   overflow: auto;
   box-sizing: border-box;
   padding: 20px 24px;
@@ -55,7 +58,7 @@
   width: 100%;
   height: min(52dvh, 560px);
   min-height: min(320px, 40dvh);
-  max-height: calc(100dvh - 180px);
+  max-height: calc(100dvh - 156px - var(--message-edit-top, 24px));
   box-sizing: border-box;
   padding: 10px;
   border: 1px solid var(--message-edit-border);
@@ -554,7 +557,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  /* 同上：图片与关闭按钮避开窗口顶部的标题栏和原生窗口按钮。 */
+  padding: calc(var(--dsh-frame-top-clearance, 0px) + 40px) 40px 40px;
   background: rgba(0, 0, 0, 0.84);
   box-sizing: border-box;
 }
@@ -570,7 +574,7 @@
 
 .attachmentPreviewClose {
   position: absolute;
-  top: 14px;
+  top: calc(var(--dsh-frame-top-clearance, 0px) + 14px);
   right: 18px;
   display: flex;
   align-items: center;
