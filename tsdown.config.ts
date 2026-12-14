@@ -13,7 +13,7 @@ export default () => [
     fixedExtension: false,
     dts: false,
     clean: false,
-    deps: { neverBundle: ['@deepseek-ai/dsh-session'] },
+    deps: { neverBundle: ['@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-store'] },
   },
   clientConfig,
 ]

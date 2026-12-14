@@ -5,7 +5,16 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import { createRequire } from 'node:module'
+
+/** DSH 0.3 起插槽包只以模块加载器格式发布客户端产物，测试按宿主加载契约取出 SlotCore。 */
+function loadSlotCore() {
+  const path = createRequire(import.meta.url).resolve('@deepseek-ai/dsh-client-ui-slots/client')
+  let loaded
+  runInNewContext(readFileSync(path, 'utf8'), { window: { __ModuleLoader__: { load: module => { loaded = module } } }, queueMicrotask })
+  return loaded.factory(name => { throw new Error(`插槽包不应依赖 ${name}`) }).SlotCore
+}
+const SlotCore = loadSlotCore()
 
 const SLOT = 'conversation.chat.node'
 

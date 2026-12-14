@@ -10,7 +10,8 @@ import type { AttachmentAdmissionPart, AttachmentStore, FileAttachmentRef } from
 import type { FileUploads, FileUploadReceiptId, StagedAttachment } from '@deepseek-ai/dsh-client-file-upload'
 import type { FileReferenceService } from '@deepseek-ai/dsh-file-reference'
 import type { FileSystem } from '@deepseek-ai/dsh-fs'
-import { foldSurface, type SessionLogOffset, type SessionSeq, type SessionMessageProjection } from '@deepseek-ai/dsh-session'
+import * as sessionModule from '@deepseek-ai/dsh-session'
+import type { SessionLogOffset, SessionSeq, SessionMessageProjection } from '@deepseek-ai/dsh-session'
 import type {
   SessionId,
   Session,
@@ -30,6 +31,8 @@ import type {
 } from '@deepseek-ai/dsh-llm'
 import { createSystemMessage } from '@deepseek-ai/dsh-llm'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
+import type {} from '@deepseek-ai/dsh-api-settings-controller'
+import type {} from '@deepseek-ai/dsh-api-workspace-files'
 import { savedUserMessages, savedUserMessageSeq, visibleUserEvents, type SavedUserMessageSource } from './saved-user-messages.ts'
 import { MESSAGE_EDIT_BUILD_INFO } from './build-info.ts'
 import {
@@ -90,12 +93,18 @@ export type {
   VersionSummary,
 } from './shared.ts'
 
-declare module '@deepseek-ai/dsh-session' {
+declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
     /** Durable branch provenance owned by moeblack/message-edit. */
     'message-edit/version': StoredMessageEditVersionEvent
   }
 }
+
+type FoldSurface = typeof import('@deepseek-ai/dsh-session-store').foldSurface
+
+/** DSH 0.3 起 `foldSurface` 移到 dsh-session-store；更早的宿主仍由 dsh-session 导出。 */
+const foldSurface: FoldSurface = (sessionModule as { foldSurface?: FoldSurface }).foldSurface
+  ?? (await import('@deepseek-ai/dsh-session-store')).foldSurface
 
 /** Stable Cordis plugin name. */
 export const name = 'message-edit'
@@ -717,6 +726,31 @@ function sessionController(ctx: Context): SessionController {
   return controller
 }
 
+/** 模型目录：DSH 0.3 起由 `modelController` 提供，更早版本在会话控制器上。 */
+type ModelCatalog = Awaited<ReturnType<Context['modelController']['catalog']>>
+
+function modelCatalog(ctx: Context): Promise<ModelCatalog> {
+  const models = ctx.get('modelController') as Context['modelController'] | undefined
+  if (models !== undefined) return models.catalog()
+  const legacy = sessionController(ctx) as SessionController & { modelCatalog?: () => Promise<ModelCatalog> }
+  if (legacy.modelCatalog === undefined) throw new Error('当前 DSH 未提供模型目录。')
+  return legacy.modelCatalog()
+}
+
+/** 用系统默认程序打开宿主路径：DSH 0.3 起由 `desktopFiles` 提供，更早版本在会话控制器上。 */
+async function openHostPath(ctx: Context, path: string, signal: AbortSignal): Promise<void> {
+  const desktop = ctx.get('desktopFiles') as Context['desktopFiles'] | undefined
+  if (desktop !== undefined) {
+    await desktop.open({ path }, signal)
+    return
+  }
+  const legacy = sessionController(ctx) as SessionController & {
+    openWorkspacePath?: (request: { path: string }, signal: AbortSignal) => Promise<unknown>
+  }
+  if (legacy.openWorkspacePath === undefined) throw new Error('当前 DSH 不支持在系统应用中打开文件。')
+  await legacy.openWorkspacePath({ path }, signal)
+}
+
 function permissions(ctx: Context): PermissionPresets | undefined {
   return ctx.get('permissionPresets') as PermissionPresets | undefined
 }
@@ -747,7 +781,7 @@ function lastPermissionPreset(events: readonly SessionEvent[]): string | undefin
 async function composerOptions(ctx: Context, sessionId: SessionId, signal: AbortSignal): Promise<MessageEditComposerOptions> {
   const controller = sessionController(ctx)
   const [snapshot, catalog, projected] = await Promise.all([
-    ctx.sessionQuery.readSession(sessionId), controller.modelCatalog(), controller.projections({ sessionId }, signal),
+    ctx.sessionQuery.readSession(sessionId), modelCatalog(ctx), controller.projections({ sessionId }, signal),
   ])
   const permission = permissions(ctx)
   const permissionCatalog = permission?.catalog()
@@ -773,7 +807,7 @@ async function composerOptions(ctx: Context, sessionId: SessionId, signal: Abort
 async function validateSettings(ctx: Context, settings: MessageEditSettings | undefined): Promise<void> {
   if (settings === undefined) return
   if (settings.provider !== undefined && settings.model !== undefined) {
-    const catalog = await sessionController(ctx).modelCatalog()
+    const catalog = await modelCatalog(ctx)
     const model = catalog.groups.find(group => group.id === settings.provider)?.models.find(model => model.id === settings.model)
     if (model === undefined) throw new TypeError('所选模型当前不可用。')
     if (settings.reasoningEffort !== undefined && !model.reasoning?.efforts.some(effort => effort.id === settings.reasoningEffort)) {
@@ -843,7 +877,7 @@ async function openAttachment(ctx: Context, sessionId: SessionId, eventSeq: numb
   const store = ctx.get('attachments') as AttachmentStore | undefined
   const path = store?.fileHostPath(block.attachment)
   if (path === undefined) throw new Error('当前附件存储不支持在系统应用中打开文件。')
-  await sessionController(ctx).openWorkspacePath({ path }, signal)
+  await openHostPath(ctx, path, signal)
 }
 
 /**
@@ -865,7 +899,7 @@ async function openUpload(ctx: Context, sessionId: SessionId, receiptId: string,
   const store = ctx.get('attachments') as AttachmentStore | undefined
   const path = store?.fileHostPath(staged.attachment)
   if (path === undefined) throw new Error('当前附件存储不支持在系统应用中打开文件。')
-  await sessionController(ctx).openWorkspacePath({ path }, signal)
+  await openHostPath(ctx, path, signal)
 }
 
 async function openReference(ctx: Context, sessionId: SessionId, path: string, signal: AbortSignal): Promise<void> {
@@ -881,7 +915,7 @@ async function openReference(ctx: Context, sessionId: SessionId, path: string, s
   }
   // 新宿主的文件候选来自当前目录；旧宿主没有该投影时仍从会话工作区解析。
   const target = await fs.resolve(path, { ...cwd === undefined ? {} : { cwd }, signal })
-  await controller.openWorkspacePath({ path: fs.processPath(target) }, signal)
+  await openHostPath(ctx, fs.processPath(target), signal)
 }
 
 async function recoverOperation(inverses: OperationInverse[]): Promise<void> {

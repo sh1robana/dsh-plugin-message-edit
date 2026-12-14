@@ -12,6 +12,8 @@
 
 `0.3.4` 适配 DSH **`0.2.2-rc.5`**，详见 [更新记录](CHANGELOG.md)。兼容声明保留 `0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.5`；其中已完成桌面验证的为 `0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.5`、`0.2.2-rc.5`，`0.2.1-rc.2` 已通过自动检查、本地原生读取及浏览器演示验证，完整桌面回归记录待补齐。未声明的 `0.2.1-rc.3`、`0.2.1-rc.4` 会被宿主拒绝。`0.3.3` 及更早版本未声明 `0.2.2-rc.5`，在该版本上会被跳过加载，请升级到 `0.3.4`。首次打开会话时请等待历史消息加载完成。
 
+源码已适配 DSH **`0.3.0-rc.2`**（兼容声明已加入该版本），桌面验收通过前不视为已验证；`0.3.4` 及更早发行包未声明 `0.3.0-rc.2`，在该版本上会被跳过加载。
+
 安装新版不会自动修复已损坏的历史文件。遇到历史加载失败时请保留原件，先备份再单独恢复。
 
 ![用户消息编辑示例](docs/screenshots/editor-light.jpg)
@@ -57,7 +59,7 @@ dsh plugin --profile desktop add -w @sh1robana/dsh-plugin-message-edit@0.3.4
 
 - **[shirobana](https://github.com/sh1robana)**：需求设计、桌面验收与项目维护。
 - **Codex（OpenAI AI 编程助手）**：协作完成兼容适配、功能实现、测试和文档。
-- **Claude（Anthropic AI 编程助手，经 Claude Code）**：协作完成 DSH `0.2.1-rc.5` 的接口取证、兼容适配、测试与安装验证。
+- **Claude（Anthropic AI 编程助手，经 Claude Code）**：协作完成 DSH `0.2.1-rc.5`、`0.3.0-rc.2` 的接口取证、兼容适配、测试与安装验证。
 
 基于 [Moeblack/dsh-message-edit](https://github.com/Moeblack/dsh-message-edit) 继续开发；感谢 [DDDMUC/dsh-edit-turn](https://github.com/DDDMUC/dsh-edit-turn) 的设计参考、DeepSeek Harness 的插件接口与构建预设，以及 [dsh-market](https://github.com/dsh-market/dsh-market)、[awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 社区的发布文档。
 

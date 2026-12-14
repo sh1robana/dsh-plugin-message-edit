@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { win32 as windowsPath } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import Sessions from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import { validateStoredEvents } from '@deepseek-ai/dsh-session-persistence'
 import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
@@ -12,9 +15,17 @@ function fixture(userContents = []) {
   const core = new Context()
   new Projections(core)
   new Sessions(core)
+  new SessionData(core)
   const detachers = new Map()
-  const create = (id, options) => {
-    const session = core.sessions.prepare(id, options)
+  // DSH 0.3 起会话由 SessionData 构造；测试用内存数据同步创建，恢复时沿用已存储的头部。
+  const prepare = (id, options = {}) => {
+    const header = options.header ?? buildSessionHeader(id, options.meta)
+    const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, 'snapshot'), core.sessionData)
+    return core.sessions.prepare(data, { mode: options.header === undefined ? 'create' : 'restore' })
+  }
+  const restore = stored => prepare(stored.session.id, { seed: stored.events, header: stored.session, inheritedEventCount: stored.inheritedEventCount })
+  const create = (id, options = {}) => {
+    const session = prepare(id, options)
     detachers.set(id, core.sessions.enter(session))
     core.sessions.announce(session)
     return session
@@ -84,7 +95,7 @@ function fixture(userContents = []) {
       resume: async options => {
         const stored = getLog(options.resumeSessionId)
         const session = create(options.resumeSessionId, {
-          seed: stored.events, meta: stored.session, inheritedEventCount: stored.inheritedEventCount,
+          seed: stored.events, header: stored.session, inheritedEventCount: stored.inheritedEventCount,
         })
         await options.setup?.({})
         const agent = wrap(session, options.agentOptions)
@@ -133,7 +144,7 @@ function fixture(userContents = []) {
     agents.delete(id)
     if (core.sessions.get(id)) detachers.get(id)()
   }
-  return { source, ctx, route, children, mounted, workspaceActions, followups, services, request, timeline, cold }
+  return { source, ctx, route, children, mounted, workspaceActions, followups, services, request, timeline, cold, restore }
 }
 
 const imageBlock = (name = '原图片.png', id = 'a') => ({
@@ -176,7 +187,8 @@ function attachmentServices(f, { legacy = false } = {}) {
   return { admissions, bindings, storedFiles }
 }
 
-function composerServices(f) {
+/** 默认按 DSH 0.3 的模型目录与桌面文件服务组装；legacy 时改用 0.2.x 会话控制器上的同名接口。 */
+function composerServices(f, { legacy = false } = {}) {
   const modelCalls = []
   const permissionCalls = []
   const opened = []
@@ -189,8 +201,14 @@ function composerServices(f) {
     { id: 'test-model', name: '原模型' },
     { id: 'new-model', name: '新模型', reasoning: { efforts: [{ id: 'low', name: '低' }, { id: 'high', name: '高' }] } },
   ] }], routableProviders: ['test'], failures: [] }
+  const catalog = async () => structuredClone(modelCatalog)
+  const open = async (request, signal) => {
+    signal.throwIfAborted()
+    if (request.path.includes('missing')) throw new Error('路径没有可验证的宿主映射')
+    opened.push(structuredClone(request))
+    return { opened: true }
+  }
   const controller = {
-    modelCatalog: async () => structuredClone(modelCatalog),
     projections: async ({ sessionId }) => ({ asOfSeq: 0, values: {
       permissions: { currentValue: currentPermissions.get(sessionId) ?? 'workspace-write' },
     } }),
@@ -200,12 +218,11 @@ function composerServices(f) {
       f.ctx.agents.get(sessionId).session.append('model/selection', selection)
       return { selected: selection }
     },
-    openWorkspacePath: async (request, signal) => {
-      signal.throwIfAborted()
-      if (request.path.includes('missing')) throw new Error('路径没有可验证的宿主映射')
-      opened.push(structuredClone(request))
-      return { opened: true }
-    },
+  }
+  if (legacy) Object.assign(controller, { modelCatalog: catalog, openWorkspacePath: open })
+  else {
+    f.services.set('modelController', { catalog })
+    f.services.set('desktopFiles', { open })
   }
   f.services.set('sessionController', controller)
   f.services.set('permissionPresets', {
@@ -320,7 +337,7 @@ test('文本保存未传附件时保留完整图片和文件，冷恢复后模�
   assert.deepEqual(f.followups, [])
   f.cold('source')
   const stored = await f.ctx.sessionQuery.readSession('source')
-  const restored = f.ctx.sessions.prepare('source', { seed: stored.events, meta: stored.session, inheritedEventCount: stored.inheritedEventCount })
+  const restored = f.restore(stored)
   assert.deepEqual(restored.deriveMessages().find(message => message.role === 'user').content, expected)
   const view = await f.timeline('source')
   assert.deepEqual(view.messages.find(message => message.kind === 'user').content, expected)
@@ -513,7 +530,7 @@ test('只保存后冷恢复并连续保存：仍在原会话，替换最新节�
   f.cold(first.sessionId)
   const second = await f.request({ action: 'save', sessionId: first.sessionId, eventSeq: block.eventSeq, blockIndex: block.blockIndex, text: '第二次保存' })
   const stored = await f.ctx.sessionQuery.readSession('source')
-  const restored = f.ctx.sessions.prepare('source', { seed: stored.events, meta: stored.session, inheritedEventCount: stored.inheritedEventCount })
+  const restored = f.restore(stored)
   assert.equal(restored.deriveMessages().find(m => m.role === 'user').content[0].text, '第二次保存')
   assert.deepEqual(restored.snapshotEvents().findLast(event => event.type === 'user/message').surfaceOp, { op: 'replace', startSeq: firstReplacement.seq, endSeq: firstReplacement.seq })
   assert.equal(first.sessionId, 'source')
@@ -658,6 +675,17 @@ test('读取编辑器选项和文件候选不改变会话、不发送模型请�
   assert.deepEqual(services.permissionCalls, [])
   assert.deepEqual(f.source.snapshotEvents(), original)
   assert.deepEqual(f.followups, [])
+})
+
+test('0.2.x 宿主仍从会话控制器读取模型目录并打开文件', async () => {
+  const f = fixture()
+  const services = composerServices(f, { legacy: true })
+  const options = await composerGet(f, 'options')
+  assert.deepEqual(options.models.map(model => model.model), ['test-model', 'new-model'])
+  await f.request({ action: 'open-reference', sessionId: 'source', path: 'E:\\用户选择\\外部文件.pdf' })
+  assert.equal(services.opened.length, 1)
+  assert.equal(f.ctx.get('modelController'), undefined)
+  assert.equal(f.ctx.get('desktopFiles'), undefined)
 })
 
 test('仅保存确认配置后只切换当前会话，正文、推理强度和权限同时保留', async () => {

@@ -107,7 +107,9 @@ if (installedModulesClient !== undefined) {
         entries: [{ id, rev: 'message-edit-test', url: 'client.js' }],
         batches: [{ phase: 'application', url: 'client.js', rev: 'message-edit-test', entries: [id] }],
       },
-      staticModules: { react, 'react/jsx-runtime': jsx, '@deepseek-ai/dsh-client-store': stores },
+      // DSH 0.3 起静态模块以登记清单数组传入，与普通 bundle 共用 id/factory 形状。
+      staticModules: Object.entries({ react, 'react/jsx-runtime': jsx, '@deepseek-ai/dsh-client-store': stores })
+        .map(([moduleId, exports]) => ({ id: moduleId, factory: () => exports })),
       loadBundle: () => { assert.fail('已登记的本地产物不应请求额外 bundle') },
     })
     runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), globals)

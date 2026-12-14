@@ -121,6 +121,20 @@ class Element {
     for (let current = this; current; current = current.parentNode) if (current.getAttribute('role') === 'dialog') return current
     return null
   }
+  /** 只支持属性选择器组合，例如 DSH 0.3 拖放守卫查询的 `[role="dialog"][aria-modal="true"]`。 */
+  querySelector(selector) {
+    const pairs = [...selector.matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map(match => [match[1], match[2]])
+    assert.equal(pairs.map(([name, value]) => `[${name}="${value}"]`).join(''), selector)
+    const visit = node => {
+      for (const child of node.children) {
+        if (pairs.every(([name, value]) => child.getAttribute?.(name) === value)) return child
+        const found = visit(child)
+        if (found !== null) return found
+      }
+      return null
+    }
+    return visit(this)
+  }
   focus() { this.ownerDocument.activeElement = this }
   addEventListener(name, callback, options) {
     const records = this.listeners.get(name) ?? []

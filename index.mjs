@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { foldSurface } from "@deepseek-ai/dsh-session";
+import * as sessionModule from "@deepseek-ai/dsh-session";
 import { createSystemMessage } from "@deepseek-ai/dsh-llm";
 //#region src/saved-user-messages.ts
 function savedUserMessageSeq(event) {
@@ -35,8 +35,8 @@ function visibleUserEvents(events) {
 /** 由构建脚本生成；前后端共享同一份构建身份。 */
 const MESSAGE_EDIT_BUILD_INFO = Object.freeze({
 	"version": "0.3.4",
-	"buildId": "490455f1ad709e75cfe0",
-	"targetDshVersion": "0.2.2-rc.5"
+	"buildId": "14404bfc495437553db4",
+	"targetDshVersion": "0.3.0-rc.2"
 });
 //#endregion
 //#region src/shared.ts
@@ -49,6 +49,8 @@ const MESSAGE_EDIT_VERSION_SCHEMA = 2;
 //#endregion
 //#region src/index.ts
 /** Host half of Message Edit: turn-atomic forks and structurally reversible versions. */
+/** DSH 0.3 起 `foldSurface` 移到 dsh-session-store；更早的宿主仍由 dsh-session 导出。 */
+const foldSurface = sessionModule.foldSurface ?? (await import("@deepseek-ai/dsh-session-store")).foldSurface;
 /** Stable Cordis plugin name. */
 const name = "message-edit";
 /** Public services used by the branch transaction and timeline projection. */
@@ -557,6 +559,24 @@ function sessionController(ctx) {
 	if (controller === void 0) throw new Error("当前 DSH 未提供公开会话控制接口。");
 	return controller;
 }
+function modelCatalog(ctx) {
+	const models = ctx.get("modelController");
+	if (models !== void 0) return models.catalog();
+	const legacy = sessionController(ctx);
+	if (legacy.modelCatalog === void 0) throw new Error("当前 DSH 未提供模型目录。");
+	return legacy.modelCatalog();
+}
+/** 用系统默认程序打开宿主路径：DSH 0.3 起由 `desktopFiles` 提供，更早版本在会话控制器上。 */
+async function openHostPath(ctx, path, signal) {
+	const desktop = ctx.get("desktopFiles");
+	if (desktop !== void 0) {
+		await desktop.open({ path }, signal);
+		return;
+	}
+	const legacy = sessionController(ctx);
+	if (legacy.openWorkspacePath === void 0) throw new Error("当前 DSH 不支持在系统应用中打开文件。");
+	await legacy.openWorkspacePath({ path }, signal);
+}
 function permissions(ctx) {
 	return ctx.get("permissionPresets");
 }
@@ -585,7 +605,7 @@ async function composerOptions(ctx, sessionId, signal) {
 	const controller = sessionController(ctx);
 	const [snapshot, catalog, projected] = await Promise.all([
 		ctx.sessionQuery.readSession(sessionId),
-		controller.modelCatalog(),
+		modelCatalog(ctx),
 		controller.projections({ sessionId }, signal)
 	]);
 	const permissionCatalog = permissions(ctx)?.catalog();
@@ -616,7 +636,7 @@ async function composerOptions(ctx, sessionId, signal) {
 async function validateSettings(ctx, settings) {
 	if (settings === void 0) return;
 	if (settings.provider !== void 0 && settings.model !== void 0) {
-		const model = (await sessionController(ctx).modelCatalog()).groups.find((group) => group.id === settings.provider)?.models.find((model) => model.id === settings.model);
+		const model = (await modelCatalog(ctx)).groups.find((group) => group.id === settings.provider)?.models.find((model) => model.id === settings.model);
 		if (model === void 0) throw new TypeError("所选模型当前不可用。");
 		if (settings.reasoningEffort !== void 0 && !model.reasoning?.efforts.some((effort) => effort.id === settings.reasoningEffort)) throw new TypeError("所选模型不支持该推理强度。");
 	}
@@ -675,7 +695,7 @@ async function openAttachment(ctx, sessionId, eventSeq, blockIndex, signal) {
 	if (block?.type !== "file") throw new TypeError("所选附件不是当前消息中的文件。");
 	const path = ctx.get("attachments")?.fileHostPath(block.attachment);
 	if (path === void 0) throw new Error("当前附件存储不支持在系统应用中打开文件。");
-	await sessionController(ctx).openWorkspacePath({ path }, signal);
+	await openHostPath(ctx, path, signal);
 }
 /**
 * 解析上传凭据，统一新旧宿主的返回形状。
@@ -697,7 +717,7 @@ async function openUpload(ctx, sessionId, receiptId, signal) {
 	if (staged?.type !== "file") throw new TypeError("文件上传凭据不属于当前会话或已失效。");
 	const path = ctx.get("attachments")?.fileHostPath(staged.attachment);
 	if (path === void 0) throw new Error("当前附件存储不支持在系统应用中打开文件。");
-	await sessionController(ctx).openWorkspacePath({ path }, signal);
+	await openHostPath(ctx, path, signal);
 }
 async function openReference(ctx, sessionId, path, signal) {
 	const snapshot = await ctx.sessionQuery.readSession(sessionId);
@@ -713,7 +733,7 @@ async function openReference(ctx, sessionId, path, signal) {
 		...cwd === void 0 ? {} : { cwd },
 		signal
 	});
-	await controller.openWorkspacePath({ path: fs.processPath(target) }, signal);
+	await openHostPath(ctx, fs.processPath(target), signal);
 }
 async function recoverOperation(inverses) {
 	const failures = [];

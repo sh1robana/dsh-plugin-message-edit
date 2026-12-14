@@ -2,14 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { win32 as windowsPath } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import Sessions, { KNOWN_SESSION_EVENT_TYPES } from '@deepseek-ai/dsh-session'
+import { KNOWN_SESSION_EVENT_TYPES } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
 import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import Agents from '@deepseek-ai/dsh-agent'
 import Loop from '@deepseek-ai/dsh-agent-loop'
 import Llm, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import Tools from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import Prompt from '@deepseek-ai/dsh-system-prompt'
 import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
 import { apply, MESSAGE_EDIT_PATH } from '../index.mjs'
@@ -49,7 +51,7 @@ function memoryPersistence(ctx) {
   ctx.provide('sessionPersistence', {
     create: async (header, options = {}) => {
       assert.equal(records.has(header.id), false)
-      const record = { session: structuredClone(header), inheritedEventCount: options.inheritedEventCount ?? 0, events: [] }
+      const record = { session: structuredClone(header), inheritedEventCount: options.inheritedEventCount ?? 0, events: structuredClone(options.parentSource?.events ?? []) }
       records.set(header.id, record)
       return openHandle(record)
     },
@@ -71,12 +73,13 @@ test('真实 DSH AgentLoop：编辑助手消息后创建完整、空闲且可继
   const ctx = new Context()
   await ctx.plugin(Projections).await()
   await ctx.plugin(Sessions).await()
+  await ctx.plugin(SessionData).await()
   await ctx.plugin(Agents).await()
   await ctx.plugin(Llm).await()
   await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
   await ctx.plugin(Tools).await()
-  // 新版 AgentLoop 要求组合中显式选择工具执行器。
-  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 要求组合中显式选择工具注册表。
+  await ctx.plugin(NativeToolRegistry).await()
   // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
   await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   let route
@@ -109,7 +112,7 @@ test('真实 DSH AgentLoop：编辑助手消息后创建完整、空闲且可继
     const child = ctx.agents.get(result.sessionId)
     assert.equal(child.status, 'idle')
     assert.equal(ctx.sessionProjections.stateOf(child.session, 'turnBoundary').lastTurn, 1)
-    assert.deepEqual(ctx.sessionProjections.stateOf(child.session, 'inbox'), { 'next-turn': [], 'next-step': [] })
+    assert.deepEqual(ctx.sessionProjections.stateOf(child.session, 'inbox'), { queues: { 'next-turn': [], 'next-step': [] }, claim: { pending: [], interrupted: [] } })
     assert.equal(child.session.deriveMessages().find(m => m.role === 'assistant').content[0].text, '改好的回复')
     assert.equal(source.snapshotEvents().find(e => e.type === 'assistant/message').data.message.content[0].text, '原回复')
   } finally {
@@ -121,12 +124,13 @@ test('真实 DSH AgentLoop：原会话保存及冷恢复均不调用模型，保
   const ctx = new Context()
   await ctx.plugin(Projections).await()
   await ctx.plugin(Sessions).await()
+  await ctx.plugin(SessionData).await()
   await ctx.plugin(Agents).await()
   await ctx.plugin(Llm).await()
   await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
   await ctx.plugin(Tools).await()
-  // 新版 AgentLoop 要求组合中显式选择工具执行器。
-  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 要求组合中显式选择工具注册表。
+  await ctx.plugin(NativeToolRegistry).await()
   // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
   await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   const records = memoryPersistence(ctx)
@@ -202,7 +206,7 @@ test('真实 DSH AgentLoop：原会话保存及冷恢复均不调用模型，保
     assert.equal(saved.agent.status, 'idle')
     assert.deepEqual(saved.agent.session.deriveMessages().map(m => m.content[0].text), ['只保存的问题', '原回复', '后续问题', '后续回复'])
     assert.deepEqual(source.snapshotEvents().slice(0, originalPrefix.length), originalPrefix)
-    assert.deepEqual(ctx.sessionProjections.stateOf(saved.agent.session, 'inbox'), { 'next-turn': [], 'next-step': [] })
+    assert.deepEqual(ctx.sessionProjections.stateOf(saved.agent.session, 'inbox'), { queues: { 'next-turn': [], 'next-step': [] }, claim: { pending: [], interrupted: [] } })
     await handle.dispose()
     assert.equal(ctx.agents.get(source.id), undefined)
     const coldPrefix = structuredClone(records.get(source.id).events)
@@ -245,12 +249,13 @@ test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，
   const ctx = new Context()
   await ctx.plugin(Projections).await()
   await ctx.plugin(Sessions).await()
+  await ctx.plugin(SessionData).await()
   await ctx.plugin(Agents).await()
   await ctx.plugin(Llm).await()
   await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false }).await()
   await ctx.plugin(Tools).await()
-  // 新版 AgentLoop 要求组合中显式选择工具执行器。
-  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 要求组合中显式选择工具注册表。
+  await ctx.plugin(NativeToolRegistry).await()
   ctx.provide('fs', {
     resolve: async (path, options = {}) => {
       options.signal?.throwIfAborted()
@@ -273,12 +278,12 @@ test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，
   } })
   ctx.provide('sessionController', {
     projections: async ({ sessionId }) => ({ kind: 'sequenced', ...ctx.sessionProjections.snapshot(ctx.sessions.get(sessionId)) }),
-    openWorkspacePath: async request => { opened.push(request.path); return { opened: true } },
   })
+  ctx.provide('desktopFiles', { open: async request => { opened.push(request.path); return { opened: true } } })
   try {
     const handle = await ctx.agents.create({ sessionId: 'source', meta: { cwd: 'D:\\workspace' }, agentOptions: { provider: 'test', model: 'test' } })
     const source = handle.agent.session
-    source.append('working-directory/change', { cwd: 'E:\\当前目录' })
+    source.append('workspace-root/change', { cwd: 'E:\\当前目录' })
     source.append('turn/start', { turn: 1 })
     source.append('user/message', {
       id: crypto.randomUUID(), role: 'user', content: [{ type: 'text', text: '测试问题' }], source: { kind: 'user' },
@@ -302,7 +307,7 @@ test('真实 DSH 当前目录投影：分支保留原工作区和目录变更，
     assert.equal(child.session.header.cwd, 'D:\\workspace')
     assert.equal(ctx.workingDirectory.get(child.session), 'E:\\当前目录')
     assert.equal(ctx.sessionProjections.snapshot(child.session).values.workingDirectory, 'E:\\当前目录')
-    assert.equal(child.session.snapshotEvents().filter(event => event.type === 'working-directory/change').length, 1)
+    assert.equal(child.session.snapshotEvents().filter(event => event.type === 'workspace-root/change').length, 1)
     await post({ action: 'open-reference', sessionId: child.id, path: '资料\\说明.txt' })
     assert.deepEqual(opened, ['E:\\当前目录\\资料\\说明.txt'])
     assert.deepEqual(source.snapshotEvents(), original)
@@ -316,12 +321,13 @@ test('真实 DSH 首回合助手编辑后继续请求：首个系统节点受保
   const ctx = new Context()
   await ctx.plugin(Projections).await()
   await ctx.plugin(Sessions).await()
+  await ctx.plugin(SessionData).await()
   await ctx.plugin(Agents).await()
   await ctx.plugin(Llm).await()
   await ctx.plugin(Prompt, { includeHarnessIdentity: false, includeRuntimeContext: false, personaPrefix: '固定测试系统提示' }).await()
   await ctx.plugin(Tools).await()
-  // 新版 AgentLoop 要求组合中显式选择工具执行器。
-  await ctx.plugin(NativeToolExecutor).await()
+  // AgentLoop 要求组合中显式选择工具注册表。
+  await ctx.plugin(NativeToolRegistry).await()
   // AgentLoop 在异步初始化中注册工厂，等待就绪后再创建 Agent。
   await ctx.plugin(Loop, { agents: [], maxParallelToolCalls: 10 }).await()
   const records = memoryPersistence(ctx)
