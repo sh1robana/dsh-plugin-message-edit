@@ -32,9 +32,9 @@ node scripts/inspect-dsh-target.mjs --app 'D:\DeepSeek Harness'
 
 ## 修改依赖与兼容声明
 
-- `package.json`：DSH 开发依赖改为目标版本（Cordis 按目标 `desktop-runtime.json` 的实际版本）；`engines.dsh` 与所有 DSH peer 追加目标版本，用 `||` 列出确切版本，不写区间，不补未验证的中间版本。
+- `package.json`：DSH 开发依赖改为目标版本（Cordis 按目标 `desktop-runtime.json` 的实际版本）。兼容声明自 0.3.0 起按版本线写范围：`engines.dsh` 与所有 DSH peer 为 0.2 已验证版本的 `||` 列表加 `>=0.3.0-rc.2 <0.3.1-0`（`dsh-session-store` 可选 peer 只写该范围）。目标仍在当前范围内且接口无影响时不改声明，只记录已验证版本；进入新版本线（如 0.3.1、0.4）时，确认适配后再追加该线的范围，不提前声明。
 - 锁文件：直接 `npm install` 通常因旧锁里的宿主闭包触发 peer 冲突。只删除 `package-lock.json` 中路径含 `node_modules/@deepseek-ai/` 的条目，同步根条目的 `devDependencies`/`peerDependencies`/`engines`，再 `npm install`，最后 `npm ci` 确认。核对非宿主条目只有 `peer` 标记变化、版本不变；不要使用 `--force` 或 `--legacy-peer-deps`。
-- 测试：`tests/plugin-compatibility.test.mjs` 的 `supportedVersions` 与 `targetVersion` 要同步；其他测试标题和预设注释不写具体版本。
+- 测试：`tests/plugin-compatibility.test.mjs` 的 `listedVersions`、`currentLine`、`targetVersion` 与接受/拒绝样例要同步；其他测试标题和预设注释不写具体版本。
 - 文档：README 的兼容说明、`docs/发布指南.md` 的开发依赖段落；完成桌面验收后再更新 `CLAUDE.md` 的“当前实际验证的兼容范围”。
 
 ## 构建与测试
