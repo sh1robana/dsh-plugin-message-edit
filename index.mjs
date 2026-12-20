@@ -34,8 +34,8 @@ function visibleUserEvents(events) {
 //#region src/build-info.ts
 /** 由构建脚本生成；前后端共享同一份构建身份。 */
 const MESSAGE_EDIT_BUILD_INFO = Object.freeze({
-	"version": "0.3.5",
-	"buildId": "f419de1f5c7c640ba3bb",
+	"version": "0.3.6",
+	"buildId": "7ceb59e1e7fdb82f1df2",
 	"targetDshVersion": "0.3.0-rc.4"
 });
 //#endregion
