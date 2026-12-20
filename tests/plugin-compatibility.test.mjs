@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-const supportedVersions = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.5', '0.2.2-rc.5', '0.3.0-rc.2']
-const targetVersion = '0.3.0-rc.2'
+const supportedVersions = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.5', '0.2.2-rc.5', '0.3.0-rc.2', '0.3.0-rc.4']
+const targetVersion = '0.3.0-rc.4'
 /** 只在新版宿主中存在的包：声明为可选 peer，范围只含提供它的版本。 */
-const newHostPackages = { '@deepseek-ai/dsh-session-store': '0.3.0-rc.2' }
+const newHostPackages = { '@deepseek-ai/dsh-session-store': '0.3.0-rc.2 || 0.3.0-rc.4' }
 const isDshPackage = name => name.startsWith('@deepseek-ai/dsh-')
 
 test('顶层宿主声明包含目标版本，保留已有版本且不声明未验证的 0.2.1-rc.3、rc.4', () => {
