@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
 		/** 由构建脚本生成；前后端共享同一份构建身份。 */
 		const MESSAGE_EDIT_BUILD_INFO = Object.freeze({
 			"version": "0.3.6",
-			"buildId": "a652f0e441551b4b69b8",
+			"buildId": "00e5f553830d5c1f9d66",
 			"targetDshVersion": "0.4.0-rc.1"
 		});
 		//#endregion
@@ -557,46 +557,46 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var InlineMessageEdit_module_css_default = {
-			"richInput": "jW03kW_richInput",
-			"attachmentList": "jW03kW_attachmentList",
-			"confirmPanel": "jW03kW_confirmPanel",
-			"attachmentRemove": "jW03kW_attachmentRemove",
-			"composerModel": "jW03kW_composerModel",
-			"referenceSuggestions": "jW03kW_referenceSuggestions",
-			"attachmentOpen": "jW03kW_attachmentOpen",
-			"modelList": "jW03kW_modelList",
 			"picker": "jW03kW_picker",
-			"menuItemLabel": "jW03kW_menuItemLabel",
-			"attachmentLightbox": "jW03kW_attachmentLightbox",
-			"attachmentInfo": "jW03kW_attachmentInfo",
-			"composerControl": "jW03kW_composerControl",
-			"attachmentPreview": "jW03kW_attachmentPreview",
-			"modelSearch": "jW03kW_modelSearch",
-			"title": "jW03kW_title",
-			"attachmentCard": "jW03kW_attachmentCard",
-			"iconButton": "jW03kW_iconButton",
-			"attachmentStatus": "jW03kW_attachmentStatus",
-			"overlay": "jW03kW_overlay",
-			"composer": "jW03kW_composer",
 			"pickerItem": "jW03kW_pickerItem",
-			"pickerItemActive": "jW03kW_pickerItemActive",
-			"fileReference": "jW03kW_fileReference",
-			"composerPlus": "jW03kW_composerPlus",
-			"footer": "jW03kW_footer",
-			"composerToolbar": "jW03kW_composerToolbar",
-			"composerMenu": "jW03kW_composerMenu",
+			"referenceSuggestions": "jW03kW_referenceSuggestions",
 			"menuValue": "jW03kW_menuValue",
-			"menuHeading": "jW03kW_menuHeading",
-			"attachmentOriginal": "jW03kW_attachmentOriginal",
-			"confirmationOverlay": "jW03kW_confirmationOverlay",
-			"attachmentEditor": "jW03kW_attachmentEditor",
-			"menuBack": "jW03kW_menuBack",
-			"input": "jW03kW_input",
+			"composer": "jW03kW_composer",
 			"attachmentNotice": "jW03kW_attachmentNotice",
-			"attachmentAdd": "jW03kW_attachmentAdd",
+			"attachmentCard": "jW03kW_attachmentCard",
+			"confirmPanel": "jW03kW_confirmPanel",
+			"overlay": "jW03kW_overlay",
+			"attachmentInfo": "jW03kW_attachmentInfo",
+			"composerPlus": "jW03kW_composerPlus",
+			"menuItemLabel": "jW03kW_menuItemLabel",
+			"menuHeading": "jW03kW_menuHeading",
+			"attachmentAddCircle": "jW03kW_attachmentAddCircle",
+			"pickerItemActive": "jW03kW_pickerItemActive",
+			"composerModel": "jW03kW_composerModel",
+			"modelList": "jW03kW_modelList",
+			"title": "jW03kW_title",
+			"attachmentPreview": "jW03kW_attachmentPreview",
+			"attachmentRemove": "jW03kW_attachmentRemove",
+			"composerToolbar": "jW03kW_composerToolbar",
+			"attachmentOpen": "jW03kW_attachmentOpen",
+			"menuBack": "jW03kW_menuBack",
+			"attachmentEditor": "jW03kW_attachmentEditor",
 			"panel": "jW03kW_panel",
+			"fileReference": "jW03kW_fileReference",
+			"composerMenu": "jW03kW_composerMenu",
+			"composerControl": "jW03kW_composerControl",
+			"attachmentAdd": "jW03kW_attachmentAdd",
+			"attachmentList": "jW03kW_attachmentList",
+			"footer": "jW03kW_footer",
+			"confirmationOverlay": "jW03kW_confirmationOverlay",
+			"attachmentLightbox": "jW03kW_attachmentLightbox",
+			"attachmentOriginal": "jW03kW_attachmentOriginal",
 			"attachmentPreviewClose": "jW03kW_attachmentPreviewClose",
-			"attachmentAddCircle": "jW03kW_attachmentAddCircle"
+			"richInput": "jW03kW_richInput",
+			"input": "jW03kW_input",
+			"attachmentStatus": "jW03kW_attachmentStatus",
+			"modelSearch": "jW03kW_modelSearch",
+			"iconButton": "jW03kW_iconButton"
 		};
 		//#endregion
 		//#region src/client/confirmCancelEdit.ts
@@ -2162,10 +2162,10 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var MessageEditHeader_module_css_default = {
+			"counter": "g0PbfG_counter",
 			"root": "g0PbfG_root",
-			"rerollButton": "g0PbfG_rerollButton",
 			"iconButton": "g0PbfG_iconButton",
-			"counter": "g0PbfG_counter"
+			"rerollButton": "g0PbfG_rerollButton"
 		};
 		//#endregion
 		//#region src/client/MessageEditHeader.tsx
@@ -2251,57 +2251,57 @@ window.__ModuleLoader__.load({
 			document.head.appendChild(tag);
 		}
 		var MessageEditTimelineView_module_css_default = {
-			"currentBadge": "Si12YW_currentBadge",
-			"cascadeField": "Si12YW_cascadeField",
-			"title": "Si12YW_title",
-			"subtitle": "Si12YW_subtitle",
-			"textarea": "Si12YW_textarea",
-			"secondaryButton": "Si12YW_secondaryButton",
-			"effectDepth": "Si12YW_effectDepth",
-			"versionList": "Si12YW_versionList",
-			"versionMeta": "Si12YW_versionMeta",
-			"messageList": "Si12YW_messageList",
-			"count": "Si12YW_count",
-			"versionDiff": "Si12YW_versionDiff",
-			"versionItem": "Si12YW_versionItem",
-			"pathBadge": "Si12YW_pathBadge",
-			"notice": "Si12YW_notice",
-			"versionLine": "Si12YW_versionLine",
-			"effectButtons": "Si12YW_effectButtons",
-			"versionUnavailable": "Si12YW_versionUnavailable",
-			"messageHeader": "Si12YW_messageHeader",
-			"primaryButton": "Si12YW_primaryButton",
-			"messageTime": "Si12YW_messageTime",
-			"headerActions": "Si12YW_headerActions",
-			"turnSection": "Si12YW_turnSection",
-			"versionDot": "Si12YW_versionDot",
-			"kindBadge": "Si12YW_kindBadge",
-			"turnHeader": "Si12YW_turnHeader",
 			"editor": "Si12YW_editor",
 			"pageHeader": "Si12YW_pageHeader",
-			"versionTitle": "Si12YW_versionTitle",
-			"messageCard": "Si12YW_messageCard",
-			"turnTitle": "Si12YW_turnTitle",
-			"intro": "Si12YW_intro",
-			"turnList": "Si12YW_turnList",
-			"turnPreview": "Si12YW_turnPreview",
-			"select": "Si12YW_select",
-			"columns": "Si12YW_columns",
-			"empty": "Si12YW_empty",
-			"error": "Si12YW_error",
 			"turnsPanel": "Si12YW_turnsPanel",
+			"messageTime": "Si12YW_messageTime",
+			"versionItem": "Si12YW_versionItem",
 			"editorActions": "Si12YW_editorActions",
-			"editorHint": "Si12YW_editorHint",
+			"versionMeta": "Si12YW_versionMeta",
+			"subtitle": "Si12YW_subtitle",
 			"effectControls": "Si12YW_effectControls",
-			"root": "Si12YW_root",
+			"editorHint": "Si12YW_editorHint",
+			"turnHeader": "Si12YW_turnHeader",
+			"intro": "Si12YW_intro",
+			"turnTitle": "Si12YW_turnTitle",
+			"versionDot": "Si12YW_versionDot",
+			"currentBadge": "Si12YW_currentBadge",
+			"effectDepth": "Si12YW_effectDepth",
 			"sectionHeading": "Si12YW_sectionHeading",
-			"versionMain": "Si12YW_versionMain",
-			"versionButton": "Si12YW_versionButton",
-			"versionsPanel": "Si12YW_versionsPanel",
-			"unavailableBadge": "Si12YW_unavailableBadge",
 			"textButton": "Si12YW_textButton",
+			"title": "Si12YW_title",
+			"versionLine": "Si12YW_versionLine",
+			"pathBadge": "Si12YW_pathBadge",
+			"versionUnavailable": "Si12YW_versionUnavailable",
+			"kindBadge": "Si12YW_kindBadge",
+			"secondaryButton": "Si12YW_secondaryButton",
+			"versionsPanel": "Si12YW_versionsPanel",
+			"versionList": "Si12YW_versionList",
+			"textarea": "Si12YW_textarea",
+			"primaryButton": "Si12YW_primaryButton",
+			"status": "Si12YW_status",
+			"effectButtons": "Si12YW_effectButtons",
+			"versionDiff": "Si12YW_versionDiff",
+			"cascadeField": "Si12YW_cascadeField",
+			"unavailableBadge": "Si12YW_unavailableBadge",
+			"select": "Si12YW_select",
+			"notice": "Si12YW_notice",
+			"turnSection": "Si12YW_turnSection",
+			"messageCard": "Si12YW_messageCard",
 			"messageText": "Si12YW_messageText",
-			"status": "Si12YW_status"
+			"turnPreview": "Si12YW_turnPreview",
+			"headerActions": "Si12YW_headerActions",
+			"versionTitle": "Si12YW_versionTitle",
+			"messageList": "Si12YW_messageList",
+			"versionButton": "Si12YW_versionButton",
+			"turnList": "Si12YW_turnList",
+			"error": "Si12YW_error",
+			"versionMain": "Si12YW_versionMain",
+			"messageHeader": "Si12YW_messageHeader",
+			"columns": "Si12YW_columns",
+			"root": "Si12YW_root",
+			"count": "Si12YW_count",
+			"empty": "Si12YW_empty"
 		};
 		//#endregion
 		//#region src/client/MessageEditTimelineView.tsx
@@ -2641,6 +2641,39 @@ window.__ModuleLoader__.load({
 		//#region src/client/UserMessageProjection.tsx
 		const CHAT_NODE_SLOT = "conversation.chat.node";
 		const USER_NODE_KEYS = ["user", "steering"];
+		/** 覆写登记没有自己的子插槽时，宿主不会提供这两个渲染函数，而官方用户消息会直接调用。 */
+		const renderNothing = () => null;
+		/** 保留原登记自带的注入内容，再加入本插件的会话状态。 */
+		function injectWith(original, faceFor) {
+			const { inject } = original;
+			if (inject === void 0) return faceFor;
+			return (sessionId, ...rest) => {
+				const base = inject(sessionId, ...rest);
+				const face = faceFor(sessionId);
+				return {
+					...base,
+					...face,
+					hooks: {
+						...base["hooks"],
+						...face.hooks
+					}
+				};
+			};
+		}
+		/**
+		* 官方组件通过自己的登记渲染子插槽，而子插槽不能重复声明，因此让覆写登记共用原登记的声明。
+		* 覆写登记移除后不再报告子插槽，避免宿主把仍属于原登记的子插槽一并释放。
+		*/
+		function shareChildren(slots, component, original) {
+			const find = () => slots.entries(CHAT_NODE_SLOT).find((entry) => entry.component === component);
+			const wrapper = find();
+			if (wrapper === void 0) return;
+			Object.defineProperty(wrapper, "children", {
+				configurable: true,
+				enumerable: true,
+				get: () => find() === void 0 ? void 0 : original.children
+			});
+		}
 		function equalContentValue(left, right) {
 			if (left === right) return true;
 			if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
@@ -2692,6 +2725,8 @@ window.__ModuleLoader__.load({
 					};
 				}
 				return (0, react.createElement)(Original, {
+					renderSlot: renderNothing,
+					renderSlotChain: renderNothing,
 					...props,
 					node: projected
 				});
@@ -2719,8 +2754,9 @@ window.__ModuleLoader__.load({
 							key,
 							priority: (original.options.priority ?? 0) - 1,
 							...original.locale === void 0 ? {} : { locale: original.locale },
-							inject: faceFor
+							inject: injectWith(original, faceFor)
 						}, component);
+						shareChildren(slots, component, original);
 						active.set(key, {
 							original,
 							component,

@@ -22,7 +22,7 @@ interface UserSlotOptions {
   key: typeof USER_NODE_KEYS[number]
   priority: number
   locale?: string
-  inject(sessionId: SessionId): MessageEditFace
+  inject(sessionId: SessionId, ...rest: unknown[]): MessageEditFace
 }
 
 /** 通过公开的动态插槽接口接入，避免把整个官方聊天插件打进浏览器包。 */
@@ -30,6 +30,41 @@ interface ChatNodeSlots {
   entries(name: string): readonly StoredEntry[]
   subscribe(name: string, listener: () => void): () => void
   register(options: UserSlotOptions, component: ComponentType<UserNodeProps>): () => void
+}
+
+/** 登记对象中本模块用到、但公开类型未完整描述的部分。 */
+interface SlotRegistration {
+  readonly children?: StoredEntry['children']
+  readonly inject?: (...args: unknown[]) => Record<string, unknown>
+}
+
+/** 覆写登记没有自己的子插槽时，宿主不会提供这两个渲染函数，而官方用户消息会直接调用。 */
+const renderNothing = (): ReactNode => null
+
+/** 保留原登记自带的注入内容，再加入本插件的会话状态。 */
+function injectWith(original: SlotRegistration, faceFor: (sessionId: SessionId) => MessageEditFace): UserSlotOptions['inject'] {
+  const { inject } = original
+  if (inject === undefined) return faceFor
+  return (sessionId, ...rest) => {
+    const base = inject(sessionId, ...rest)
+    const face = faceFor(sessionId)
+    return { ...base, ...face, hooks: { ...base['hooks'] as object | undefined, ...face.hooks } }
+  }
+}
+
+/**
+ * 官方组件通过自己的登记渲染子插槽，而子插槽不能重复声明，因此让覆写登记共用原登记的声明。
+ * 覆写登记移除后不再报告子插槽，避免宿主把仍属于原登记的子插槽一并释放。
+ */
+function shareChildren(slots: ChatNodeSlots, component: ComponentType<UserNodeProps>, original: StoredEntry): void {
+  const find = (): StoredEntry | undefined => slots.entries(CHAT_NODE_SLOT).find(entry => entry.component === component)
+  const wrapper = find()
+  if (wrapper === undefined) return
+  Object.defineProperty(wrapper, 'children', {
+    configurable: true,
+    enumerable: true,
+    get: () => find() === undefined ? undefined : (original as unknown as SlotRegistration).children,
+  })
 }
 
 function equalContentValue(left: unknown, right: unknown): boolean {
@@ -77,7 +112,7 @@ function projectedRenderer(original: StoredEntry): ComponentType<UserNodeProps> 
       })
       if (changed) projected = { ...node, data: { ...node.data, content } }
     }
-    return createElement(Original, { ...props, node: projected })
+    return createElement(Original, { renderSlot: renderNothing, renderSlotChain: renderNothing, ...props, node: projected })
   }
 }
 
@@ -108,8 +143,9 @@ export function registerUserMessageProjection(
           key,
           priority: (original.options.priority ?? 0) - 1,
           ...original.locale === undefined ? {} : { locale: original.locale },
-          inject: faceFor,
+          inject: injectWith(original as unknown as SlotRegistration, faceFor),
         }, component)
+        shareChildren(slots, component, original)
         active.set(key, { original, component, dispose })
       }
     }
