@@ -111,6 +111,10 @@ test('真实 DSH AgentLoop：编辑助手消息后创建完整、空闲且可继
     assert.equal(response.status, 200, JSON.stringify(result))
     const child = ctx.agents.get(result.sessionId)
     assert.equal(child.status, 'idle')
+    // 分支由 createFromData 启动：头部关系、种子标记和继承长度须与旧的 create 一致。
+    assert.equal(child.session.header.parentSession, source.id)
+    assert.equal(child.session.header.isSeeded, true)
+    assert.equal(child.session.snapshotEvents()[child.session.inheritedEventCount].type, 'session/end-seed')
     assert.equal(ctx.sessionProjections.stateOf(child.session, 'turnBoundary').lastTurn, 1)
     assert.deepEqual(ctx.sessionProjections.stateOf(child.session, 'inbox'), { queues: { 'next-turn': [], 'next-step': [] }, claim: { pending: [], interrupted: [] } })
     assert.equal(child.session.deriveMessages().find(m => m.role === 'assistant').content[0].text, '改好的回复')

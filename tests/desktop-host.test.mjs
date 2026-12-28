@@ -677,6 +677,36 @@ test('读取编辑器选项和文件候选不改变会话、不发送模型请�
   assert.deepEqual(f.followups, [])
 })
 
+test('有 sessionData 的宿主用 createFromData 启动带种子的分支，不向 create 传入历史；失败时不留下分支', async () => {
+  const f = fixture()
+  const legacyCreate = f.ctx.agents.create
+  const calls = []
+  // DSH 0.4 的 create 拒绝带种子的参数；这里直接视为错误调用。
+  f.ctx.agents.create = async () => { throw new Error('create 只接受空会话') }
+  const get = f.ctx.get
+  f.ctx.get = key => key === 'sessionData'
+    ? { create: async (sessionId, meta, options) => ({ sessionId, meta, ...options }) } : get(key)
+  f.ctx.agents.createFromData = async (data, options) => {
+    calls.push({ data, options })
+    if (calls.length === 1) throw new Error('模拟启动失败')
+    return legacyCreate({ ...data, ...options })
+  }
+  const block = (await f.timeline('source')).messages.find(message => message.kind === 'user')
+  const operation = { action: 'edit', sessionId: 'source', eventSeq: block.eventSeq, blockIndex: block.blockIndex, text: '新问题', cascade: 'truncate' }
+  assert.equal((await postResponse(f, operation)).status, 409)
+  assert.equal(f.children.length, 0)
+  const result = await f.request(operation)
+  const { data, options } = calls[1]
+  assert.equal(data.sessionId, result.sessionId)
+  assert.equal(data.meta.parentSession, 'source')
+  assert.equal(data.meta.isSeeded, true)
+  assert.equal(data.seed[data.inheritedEventCount].type, 'session/end-seed')
+  // 0.3 的 createFromData 需要 mode，0.4 只拒绝 restore。
+  assert.equal(options.mode, 'create')
+  assert.equal(typeof options.setup, 'function')
+  assert.deepEqual(f.children[0].queued[0].content, [{ type: 'text', text: '新问题' }])
+})
+
 test('0.2.x 宿主仍从会话控制器读取模型目录并打开文件', async () => {
   const f = fixture()
   const services = composerServices(f, { legacy: true })

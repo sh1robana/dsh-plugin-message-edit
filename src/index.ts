@@ -31,6 +31,7 @@ import type {
 } from '@deepseek-ai/dsh-llm'
 import { createSystemMessage } from '@deepseek-ai/dsh-llm'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
+import type {} from '@deepseek-ai/dsh-session-data'
 import type {} from '@deepseek-ai/dsh-api-settings-controller'
 import type {} from '@deepseek-ai/dsh-api-workspace-files'
 import { savedUserMessages, savedUserMessageSeq, visibleUserEvents, type SavedUserMessageSource } from './saved-user-messages.ts'
@@ -673,6 +674,31 @@ async function presetComposition(
   }
 }
 
+type SeedMeta = NonNullable<Parameters<Context['sessionData']['create']>[1]>
+
+/**
+ * 用已有事件启动分支 Agent。
+ * DSH 0.4 的 `agents.create()` 只接受空会话，带种子的会话须先建数据再交给 `createFromData()`；
+ * 0.3 已有同一接口但要求 `mode`，0.2.x 没有 `sessionData`，仍由 `create()` 接收种子。
+ */
+async function startSeededAgent(
+  ctx: Context,
+  sessionId: SessionId,
+  log: { seed: SessionEvent[]; inheritedEventCount: SessionLogOffset },
+  meta: SeedMeta,
+  start: { agentOptions: AgentOptions; setup?: AgentSetup },
+): Promise<AgentHandle> {
+  const sessionData = ctx.get('sessionData') as Context['sessionData'] | undefined
+  if (sessionData === undefined) {
+    const legacy = ctx.agents as unknown as { create(options: object): Promise<AgentHandle> }
+    return legacy.create({ sessionId, ...log, meta, ...start })
+  }
+  const data = await sessionData.create(sessionId, meta, log)
+  // createFromData 从调用起接管数据，失败时由宿主关闭；0.4 忽略 `mode: 'create'`。
+  const options = { mode: 'create' as const, ...start }
+  return ctx.agents.createFromData(data, options)
+}
+
 async function createVersionAgent(
   ctx: Context,
   source: Session,
@@ -684,16 +710,15 @@ async function createVersionAgent(
 ): Promise<AgentHandle> {
   const seed = versionSeed(sourceEvents, plan, ctx.sessions.messageProjections)
   const { agentPreset, setup } = await presetComposition(ctx, source.header, sourceEvents)
-  const child = await ctx.agents.create({
-    sessionId: childId,
+  const child = await startSeededAgent(ctx, childId, {
     seed: seed.events,
     inheritedEventCount: seed.inheritedLength as SessionLogOffset,
-    meta: {
-      ...source.header.cwd === undefined ? {} : { cwd: source.header.cwd },
-      parentSession: source.id,
-      isSeeded: true,
-      ...agentPreset === undefined ? {} : { agentPreset },
-    },
+  }, {
+    ...source.header.cwd === undefined ? {} : { cwd: source.header.cwd },
+    parentSession: source.id,
+    isSeeded: true,
+    ...agentPreset === undefined ? {} : { agentPreset },
+  }, {
     agentOptions: options,
     ...setup === undefined ? {} : { setup },
   })

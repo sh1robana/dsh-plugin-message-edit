@@ -35,8 +35,8 @@ function visibleUserEvents(events) {
 /** 由构建脚本生成；前后端共享同一份构建身份。 */
 const MESSAGE_EDIT_BUILD_INFO = Object.freeze({
 	"version": "0.3.6",
-	"buildId": "7ceb59e1e7fdb82f1df2",
-	"targetDshVersion": "0.3.0-rc.4"
+	"buildId": "a58b890f0e7d4ef3334d",
+	"targetDshVersion": "0.4.0-rc.1"
 });
 //#endregion
 //#region src/shared.ts
@@ -526,19 +526,38 @@ async function presetComposition(ctx, header, events = []) {
 		}
 	};
 }
+/**
+* 用已有事件启动分支 Agent。
+* DSH 0.4 的 `agents.create()` 只接受空会话，带种子的会话须先建数据再交给 `createFromData()`；
+* 0.3 已有同一接口但要求 `mode`，0.2.x 没有 `sessionData`，仍由 `create()` 接收种子。
+*/
+async function startSeededAgent(ctx, sessionId, log, meta, start) {
+	const sessionData = ctx.get("sessionData");
+	if (sessionData === void 0) return ctx.agents.create({
+		sessionId,
+		...log,
+		meta,
+		...start
+	});
+	const data = await sessionData.create(sessionId, meta, log);
+	const options = {
+		mode: "create",
+		...start
+	};
+	return ctx.agents.createFromData(data, options);
+}
 async function createVersionAgent(ctx, source, sourceEvents, childId, plan, options, settings) {
 	const seed = versionSeed(sourceEvents, plan, ctx.sessions.messageProjections);
 	const { agentPreset, setup } = await presetComposition(ctx, source.header, sourceEvents);
-	const child = await ctx.agents.create({
-		sessionId: childId,
+	const child = await startSeededAgent(ctx, childId, {
 		seed: seed.events,
-		inheritedEventCount: seed.inheritedLength,
-		meta: {
-			...source.header.cwd === void 0 ? {} : { cwd: source.header.cwd },
-			parentSession: source.id,
-			isSeeded: true,
-			...agentPreset === void 0 ? {} : { agentPreset }
-		},
+		inheritedEventCount: seed.inheritedLength
+	}, {
+		...source.header.cwd === void 0 ? {} : { cwd: source.header.cwd },
+		parentSession: source.id,
+		isSeeded: true,
+		...agentPreset === void 0 ? {} : { agentPreset }
+	}, {
 		agentOptions: options,
 		...setup === void 0 ? {} : { setup }
 	});
